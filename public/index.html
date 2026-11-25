@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DynamoDB Student Manager</title>
+  <style>
+    body{font-family:Arial;max-width:850px;margin:35px auto;padding:0 16px}
+    input{padding:8px;margin:4px;width:190px}
+    button{padding:8px 12px;margin:5px;cursor:pointer}
+    li{margin:10px 0}
+  </style>
+</head>
+<body>
+  <h1>Student Records – DynamoDB</h1>
+  <form id="studentForm">
+    <input name="studentId" placeholder="Student ID" required>
+    <input name="name" placeholder="Full name" required>
+    <input name="email" type="email" placeholder="Email" required>
+    <input name="course" placeholder="Course">
+    <input name="year" type="number" placeholder="Year">
+    <button type="submit">Add student</button>
+  </form>
+  <p id="status"></p>
+  <h2>Student list</h2>
+  <button onclick="loadStudents()">Refresh list</button>
+  <ul id="students"></ul>
+  <script>
+    const statusBox = document.getElementById("status");
+    async function loadStudents() {
+      const r = await fetch("/api/students");
+      const students = await r.json();
+      const list = document.getElementById("students");
+      list.innerHTML = "";
+      students.forEach(s => {
+        const li = document.createElement("li");
+        const label = document.createElement("span");
+        label.textContent = `${s.studentId} | ${s.name} | ${s.email} | ${s.course || ""}`;
+        const del = document.createElement("button");
+        del.textContent = "Delete";
+        del.onclick = async () => {
+          const response = await fetch("/api/students/" + encodeURIComponent(s.studentId), {method:"DELETE"});
+          const data = await response.json();
+          statusBox.textContent = data.message;
+          loadStudents();
+        };
+        li.append(label, del);
+        list.appendChild(li);
+      });
+    }
+    document.getElementById("studentForm").addEventListener("submit", async e => {
+      e.preventDefault();
+      const data = Object.fromEntries(new FormData(e.target).entries());
+      const response = await fetch("/api/students", {
+        method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(data)
+      });
+      const result = await response.json();
+      statusBox.textContent = result.message;
+      if (response.ok) { e.target.reset(); loadStudents(); }
+    });
+    loadStudents();
+  </script>
+</body>
+</html>
